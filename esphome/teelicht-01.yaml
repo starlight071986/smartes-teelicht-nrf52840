@@ -1,0 +1,197 @@
+# Zigbee-Teelicht (Seeed XIAO nRF52840, warmweiße LED, Kerzeneffekt)
+#
+# ---------------------------------------------------------------------------
+# Weiteres Teelicht anlegen
+# ---------------------------------------------------------------------------
+# 1. Diese Datei kopieren, z. B. als teelicht-02.yaml
+#    (der Dateiname sollte zu device_name passen).
+# 2. In der Kopie NUR die beiden Werte unter "substitutions" ändern:
+#      device_name:   teelicht-02     eindeutig, nur a-z, 0-9 und "-"
+#      friendly_name: "Teelicht 02"   Anzeigename im ESPHome-Log
+#    Mehr musst du nicht anpassen. Daraus werden automatisch gesetzt:
+#      - esphome: name / friendly_name   (Gerätename, Build-Ordner, Firmware-Datei)
+#      - zigbee_light: name              (nur im ESPHome-Log sichtbar)
+# 3. NICHT ändern:
+#      - zigbee: model: teelicht
+#        Muss bei allen Teelichtern gleich bleiben. So erkennen ZHA und
+#        Zigbee2MQTT alle als denselben Gerätetyp.
+#      - Die IDs (teelicht, out_ww, zb, battery_voltage, ...)
+#        Sie gelten nur innerhalb dieser Datei und dürfen sich wiederholen.
+#      - Die Namen "Akkuspannung", "Ladestatus", "Schnellladen 100 mA" und
+#        "Flackerstufe" (nur ASCII, Umlaute kommen in Z2M nicht an)
+#        Sie sind nur die Zigbee-Beschreibung der Endpunkte.
+# 4. Flashen und in ZHA oder Zigbee2MQTT anlernen. Den Namen in Home Assistant
+#    (z. B. "Teelicht Wohnzimmer") vergibst du dort. Zigbee unterscheidet die
+#    Geräte über ihre IEEE-Adresse, nicht über den ESPHome-Namen.
+# ---------------------------------------------------------------------------
+
+substitutions:
+  device_name: teelicht-01
+  friendly_name: "Teelicht 01"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: 'App.set_loop_interval(1000);'
+
+nrf52:
+  board: xiao_ble
+  dcdc: true
+
+external_components:
+  - source: github://carsten19/esphome-bthome@v0.4.1-nrf52
+    components: [nrf52_low_power]
+  # Ordner components/ neben dieser Datei
+  - source: { type: local, path: components }
+    components: [zigbee_light]
+
+nrf52_low_power:
+  disable_usb_uart: true
+
+zigbee:
+  id: zb
+  # Gleiches Modell für alle Teelichter, unabhängig von device_name.
+  # Sonst sähe jedes Teelicht in ZHA/Z2M wie ein anderer Gerätetyp aus.
+  model: teelicht
+  sleepy: true
+  power_source: BATTERY
+  # Löscht beim ersten Start nach dem Flashen die Zigbee-Daten (Netz, Bindungen,
+  # Reporting). Nötig, wenn sich die Endpunkte verschoben haben (neue/entfernte
+  # Entitäten), sonst blockieren alte Reporting-Einträge die neuen.
+  # "once" würfelt bei JEDEM Kompilieren einen neuen Wert -> jeder Build löscht
+  # erneut. Deshalb nach dem erfolgreichen Neu-Anlernen wieder auskommentieren!
+  #wipe_on_boot: once
+
+output:
+  # Rote Kanal der RGB-LED auf dem XIAO (P0.26, aktiv LOW). Leuchtet beim Laden,
+  # gesteuert vom binary_sensor "Ladestatus". Kein Zigbee-Endpunkt nötig.
+  - platform: gpio
+    id: led_red
+    pin: {number: P0.26, inverted: true}
+
+  - platform: zephyr_pwm
+    id: out_ww
+    pin: P0.03          # D1 -> R1 -> LED-Kathode
+    frequency: 5kHz
+    inverted: true      # LED-Anode an 3V3
+
+light:
+  - platform: monochromatic
+    id: teelicht        # ohne name: nicht direkt exportiert
+    output: out_ww
+    default_transition_length: 0s
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_off:
+      - lambda: 'App.set_loop_interval(1000);'
+    on_turn_on:
+      - lambda: 'App.set_loop_interval(16);'
+    effects:
+      - lambda:
+          name: "Kerze"
+          update_interval: 50ms
+          lambda: |-
+            // Flackerstärke aus der Number-Entität "Flackerstufe" (Stufe 0..5).
+            // k skaliert alle Flacker-Parameter: Stufe 3 (k = 1) ist das ursprüngliche
+            // Verhalten, Stufe 0 (k = 0) ruhiges Licht ohne Flackern.
+            const float k = id(flicker_level).state / 3.0f;
+            static float level = 1.0f, target = 1.0f;
+            static int hold = 0;
+            auto rnd = []() { return (random_uint32() % 1000) / 1000.0f; };
+            if (--hold <= 0) {
+              if (rnd() < 0.06f * k) {
+                // kurzer Einbruch ("Luftzug"): bei k = 1 auf 55..70 %
+                target = 1.0f - k * (0.30f + 0.15f * rnd());
+                hold = 2 + random_uint32() % 3;
+              } else {
+                // normales Brennen: bei k = 1 zwischen 85 und 100 %
+                target = 1.0f - k * 0.15f * rnd();
+                hold = 3 + random_uint32() % 10;
+              }
+            }
+            level += (target - level) * 0.35f;
+            float out = level + (rnd() - 0.5f) * 0.04f * k;   // feines Zittern
+            if (out > 1.0f) out = 1.0f;
+            if (out < 0.05f) out = 0.05f;
+            auto call = id(teelicht).turn_on();
+            call.set_brightness(id(teelicht).remote_values.get_brightness() * out);
+            call.set_transition_length(0);
+            call.set_publish(false);
+            call.set_save(false);
+            call.perform();
+
+number:
+  # Flackerstärke der Kerze in Stufen, über Zigbee/HA einstellbar.
+  #   0 = ruhig (kein Flackern)   1 = sehr sanft   2 = sanft
+  #   3 = normal (Standard)       4 = stark        5 = sehr stark
+  # Wirkt sofort, auch während die Kerze brennt. Wird nach Neustart wiederhergestellt.
+  - platform: template
+    id: flicker_level
+    name: "Flackerstufe"   # nur ASCII (siehe oben)
+    min_value: 0
+    max_value: 5
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+
+zigbee_light:
+  - light_id: teelicht
+    name: "${friendly_name}"   # nur im ESPHome-Log
+    on_effect: "Kerze"
+
+binary_sensor:
+  # Ladestatus vom Lade-IC BQ25101 auf dem XIAO (Ausgang CHG an P0.17).
+  # CHG ist Open-Drain und zieht beim Laden auf LOW, deshalb inverted.
+  # "aus" heißt: kein Ladegerät angeschlossen oder Akku voll.
+  - platform: gpio
+    id: charging
+    name: "Ladestatus"   # nur ASCII: Umlaute gehen in Zigbee-Beschreibungen verloren
+    device_class: battery_charging
+    pin:
+      number: P0.17
+      inverted: true
+      mode: {input: true, pullup: true}   # Strom fließt nur beim Laden (Pin LOW)
+    filters:
+      - delayed_on_off: 2s   # kurzes Flackern beim Ein-/Ausstecken unterdrücken
+    # Auch den Zustand beim Booten auswerten, damit die rote LED nach einem
+    # Neustart am Ladegerät sofort leuchtet.
+    trigger_on_initial_state: true
+    on_state:
+      - lambda: 'id(led_red).set_state(x);'
+
+switch:
+  # Ladestrom des BQ25101 über P0.13: HIGH = 50 mA, LOW = 100 mA.
+  # Der Strom wird NICHT gemessen (dafür gibt es keinen Sensor auf dem XIAO).
+  # Der Schalter wählt nur die Stufe. Standard ist 50 mA, das schont kleine Akkus.
+  # 100 mA nur bei Akkus ab ca. 100 mAh einschalten (max. etwa 1C).
+  - platform: gpio
+    id: fast_charge
+    name: "Schnellladen 100 mA"
+    restore_mode: RESTORE_DEFAULT_OFF
+    pin: {number: P0.13, inverted: true}   # an = LOW = 100 mA
+
+  - platform: gpio
+    id: battery_read_enable
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin: {number: P0.14, inverted: true}
+
+sensor:
+  - platform: adc
+    pin: P0.31
+    id: battery_voltage
+    name: "Akkuspannung"
+    unit_of_measurement: V
+    accuracy_decimals: 2
+    update_interval: 5min
+    filters:
+      - multiply: 2.961
+    on_value:
+      - if:
+          condition:
+            lambda: 'return x < 3.3;'
+          then:
+            - light.turn_off: teelicht

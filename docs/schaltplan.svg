@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <title>Schaltplan Zigbee-Teelicht (XIAO nRF52840)</title>
+  <rect width="900" height="560" fill="#ffffff"/>
+  <g stroke="#222" stroke-width="2" fill="none">
+    <!-- XIAO -->
+    <rect x="360" y="90" width="260" height="330" rx="10" fill="#eef4fb"/>
+    <!-- Pogo-Steckverbinder -->
+    <rect x="40" y="120" width="90" height="110" rx="8" fill="#f5f5f5"/>
+    <!-- Pogo + -> Diode -> 5V -->
+    <line x1="130" y1="150" x2="215" y2="150"/>
+    <polygon points="215,135 215,165 245,150" fill="#222"/>
+    <line x1="247" y1="133" x2="247" y2="167" stroke-width="4"/>
+    <line x1="247" y1="150" x2="360" y2="150"/>
+    <!-- Pogo - -> GND -->
+    <line x1="130" y1="200" x2="360" y2="200"/>
+    <!-- 3V3 -> LED-Anode -->
+    <line x1="620" y1="150" x2="770" y2="150"/>
+    <line x1="770" y1="150" x2="770" y2="185"/>
+    <polygon points="752,185 788,185 770,215" fill="#ffd27a"/>
+    <line x1="752" y1="217" x2="788" y2="217" stroke-width="4"/>
+    <line x1="800" y1="190" x2="818" y2="175"/>
+    <line x1="806" y1="204" x2="824" y2="189"/>
+    <!-- LED-Kathode -> R1 -> D1 -->
+    <line x1="770" y1="217" x2="770" y2="255"/>
+    <rect x="758" y="255" width="24" height="70" fill="#ffffff"/>
+    <line x1="770" y1="325" x2="770" y2="360"/>
+    <line x1="770" y1="360" x2="620" y2="360"/>
+    <!-- Akku -->
+    <line x1="440" y1="420" x2="440" y2="470"/>
+    <line x1="540" y1="420" x2="540" y2="470"/>
+    <rect x="400" y="470" width="180" height="60" rx="6" fill="#f3f9ee"/>
+  </g>
+  <g fill="#222" stroke="none">
+    <circle cx="770" cy="150" r="4"/>
+    <text x="490" y="80" text-anchor="middle" font-weight="bold" font-size="17">Seeed XIAO nRF52840</text>
+    <text x="370" y="145">5V / VUSB</text>
+    <text x="370" y="205">GND</text>
+    <text x="610" y="145" text-anchor="end">3V3</text>
+    <text x="610" y="355" text-anchor="end">D1 (P0.03)</text>
+    <text x="440" y="410" text-anchor="middle">BAT+</text>
+    <text x="540" y="410" text-anchor="middle">BAT−</text>
+    <text x="490" y="300" text-anchor="middle" fill="#557" font-size="13">BAT-Pads auf der Unterseite</text>
+    <text x="85" y="110" text-anchor="middle" font-weight="bold">Pogo-Pin</text>
+    <text x="85" y="250" text-anchor="middle" font-size="13">magnetisch, 2-polig</text>
+    <text x="115" y="155" text-anchor="end">+</text>
+    <text x="115" y="205" text-anchor="end">−</text>
+    <text x="231" y="125" text-anchor="middle">D2: 1N5817</text>
+    <text x="300" y="175" text-anchor="middle" font-size="13">Ring → XIAO</text>
+    <text x="800" y="230">LED1</text>
+    <text x="800" y="248" font-size="13">5 mm warmweiß</text>
+    <text x="800" y="264" font-size="13">40.000 mcd, 15°</text>
+    <text x="745" y="285" text-anchor="end">R1</text>
+    <text x="745" y="303" text-anchor="end">220 Ω</text>
+    <text x="745" y="172" text-anchor="end" font-size="13">Anode</text>
+    <text x="745" y="240" text-anchor="end" font-size="13">Kathode</text>
+    <text x="490" y="496" text-anchor="middle" font-weight="bold">LiPo 502030</text>
+    <text x="490" y="516" text-anchor="middle" font-size="13">3,7 V 250 mAh, mit Schutzschaltung</text>
+    <text x="40" y="320" font-size="13" fill="#555">D1 zieht die LED per PWM gegen GND</text>
+    <text x="40" y="338" font-size="13" fill="#555">(invertiert, 5 kHz). Laden über die</text>
+    <text x="40" y="356" font-size="13" fill="#555">Pogo-Pins → 5V → Lade-IC BQ25101</text>
+    <text x="40" y="374" font-size="13" fill="#555">auf dem XIAO.</text>
+  </g>
+</svg>
