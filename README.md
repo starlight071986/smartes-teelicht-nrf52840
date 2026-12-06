@@ -7,6 +7,8 @@
 Ein akkubetriebenes LED-Teelicht mit realistischem Kerzenflackern. Es meldet sich in
 Home Assistant als **echte dimmbare Zigbee-Lampe**, über Zigbee2MQTT oder ZHA.
 
+![Fertig aufgebautes Teelicht: XIAO nRF52840 auf dem LiPo 502030, warmweiße LED mit 220-Ω-Widerstand und magnetischer Pogo-Pin-Ladeanschluss](docs/teelicht-aufbau-collage.jpg)
+
 ## Änderungen gegenüber dem Original
 
 | | Original | Diese Variante |
@@ -42,7 +44,7 @@ Dazu kommen:
 | 1 | **1N5817** Schottky-Diode 20 V 1 A, DO-41 (D2) | Verpolschutz und Rückstromsperre am Ladeanschluss |
 | 1 | **Pogo-Pin-Stecker und -Sockel, magnetisch, 2 A, mit Kabel, 2-polig** | [BerryBase](https://www.berrybase.de/berrybase-pogo-pin-stecker-und-sockel-magnetisch-2a-dc-mit-kabel/stecker-buchse-ohne-oesen/typ-2-polig) |
 | 1 | **LiPo 502030**, 3,7 V, 250 mAh, **mit Schutzschaltung** | Maße ca. 5 × 20 × 30 mm |
-| 1 | Gehäuse | |
+| 1 | Gehäuse (3D-Druck) | `Korpus.stl`, `Deckel.stl`; optional Sockel: `teelicht-sockel.stl`, `teelicht-sockel-boden.stl` |
 
 ## Schaltplan
 
@@ -85,6 +87,10 @@ zigbee2mqtt/
   external_converters/teelicht.mjs  Converter mit festen Namen und Akku in %
 docs/
   schaltplan.svg
+  teelicht-aufbau-collage.jpg       Fotos des Aufbaus
+Korpus.stl, Deckel.stl              Gehäuse (3D-Druck)
+teelicht-sockel.stl,
+teelicht-sockel-boden.stl           Sockel (3D-Druck)
 ```
 
 ## Nachbauen
